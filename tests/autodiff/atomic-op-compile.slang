@@ -25,6 +25,15 @@ float useAtomics(float x)
     return x * x + float(old) * 0.0f;
 }
 
+// A `no_diff`-wrapped atomic must not hit the unsupported-L-value path
+// either; it lowers to the same IR atomic op.
+[Differentiable]
+float noDiffAtomic(float x)
+{
+    no_diff(InterlockedAdd(counters[4], 1u));
+    return x * x;
+}
+
 [Differentiable]
 float atomicInLoop(float x)
 {
@@ -52,6 +61,10 @@ void computeMain()
     var dpLoop = diffPair(2.0f);
     bwd_diff(atomicInLoop)(dpLoop, 1.0f);
     floatBuffer[2] = dpLoop.d;
+
+    var dpNoDiff = diffPair(2.0f, 1.0f);
+    fwd_diff(noDiffAtomic)(dpNoDiff);
+    floatBuffer[3] = dpNoDiff.d;
 }
 
 // The atomics must be kept through auto-diff and lowered to their
