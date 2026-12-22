@@ -180,6 +180,23 @@ struct AddressInstEliminationContext
                 case kIROp_DebugValue:
                 case kIROp_GetOffsetPtr:
                     break;
+                case kIROp_AtomicLoad:
+                case kIROp_AtomicStore:
+                case kIROp_AtomicExchange:
+                case kIROp_AtomicCompareExchange:
+                case kIROp_AtomicAdd:
+                case kIROp_AtomicSub:
+                case kIROp_AtomicAnd:
+                case kIROp_AtomicOr:
+                case kIROp_AtomicXor:
+                case kIROp_AtomicMin:
+                case kIROp_AtomicMax:
+                case kIROp_AtomicInc:
+                case kIROp_AtomicDec:
+                    // Atomic ops mutate their destination in place, so the
+                    // address must be left as-is. Auto-diff treats them as
+                    // non-differentiable side effects.
+                    break;
                 default:
                     sink->diagnose(Diagnostics::UnsupportedUseOfLValueForAutoDiff{
                         .location = use->getUser()->sourceLoc,

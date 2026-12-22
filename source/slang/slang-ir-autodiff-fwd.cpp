@@ -2784,6 +2784,23 @@ struct ForwardDiffTranslationContext
         case kIROp_LookupWitnessMethod:
         case kIROp_ExtractExistentialType:
         case kIROp_ExtractExistentialWitnessTable:
+            // Atomic ops are non-differentiable side effects: the mutation of
+            // the destination is not tracked as a gradient contribution, but
+            // the op is cloned into the primal stream so the side effect runs
+            // exactly once, like the buffer stores above.
+        case kIROp_AtomicLoad:
+        case kIROp_AtomicStore:
+        case kIROp_AtomicExchange:
+        case kIROp_AtomicCompareExchange:
+        case kIROp_AtomicAdd:
+        case kIROp_AtomicSub:
+        case kIROp_AtomicAnd:
+        case kIROp_AtomicOr:
+        case kIROp_AtomicXor:
+        case kIROp_AtomicMin:
+        case kIROp_AtomicMax:
+        case kIROp_AtomicInc:
+        case kIROp_AtomicDec:
             return translateNonDiffInst(builder, origInst);
 
             // A call to createDynamicObject<T>(arbitraryData) cannot provide a diff value,
